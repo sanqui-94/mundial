@@ -1,0 +1,168 @@
+// Mundial Predictor — data model
+// 48 teams · 12 groups (A–L) · knockout R32 → R16 → QF → SF → F
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  isAdmin      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  groupPredictions    GroupPrediction[]
+  knockoutPredictions KnockoutPrediction[]
+  globalPredictions   GlobalPrediction[]
+}
+
+model Group {
+  id   String @id @default(cuid())
+  name String @unique // "Group A" .. "Group L"
+  code String @unique // "A" .. "L"
+
+  teams       Team[]
+  predictions GroupPrediction[]
+  result      GroupResult?
+  lockedAt    DateTime?
+}
+
+model Team {
+  id      String  @id @default(cuid())
+  name    String  @unique
+  flagUrl String?
+  groupId String
+  group   Group   @relation(fields: [groupId], references: [id])
+
+  // back-relations (a team can appear in many prediction/result rows)
+  groupPredFirst  GroupPrediction[] @relation("GP_first")
+  groupPredSecond GroupPrediction[] @relation("GP_second")
+  groupResFirst   GroupResult[]     @relation("GR_first")
+  groupResSecond  GroupResult[]     @relation("GR_second")
+  koHome          KnockoutMatch[]   @relation("KO_home")
+  koAway          KnockoutMatch[]   @relation("KO_away")
+  koPredWinner    KnockoutPrediction[]
+  koResWinner     KnockoutResult[]
+}
+
+model GroupPrediction {
+  id           String @id @default(cuid())
+  userId       String
+  groupId      String
+  firstTeamId  String
+  secondTeamId String
+
+  user       User  @relation(fields: [userId], references: [id])
+  group      Group @relation(fields: [groupId], references: [id])
+  firstTeam  Team  @relation("GP_first", fields: [firstTeamId], references: [id])
+  secondTeam Team  @relation("GP_second", fields: [secondTeamId], references: [id])
+
+  @@unique([userId, groupId])
+}
+
+model GroupResult {
+  id           String @id @default(cuid())
+  groupId      String @unique
+  firstTeamId  String
+  secondTeamId String
+
+  group      Group @relation(fields: [groupId], references: [id])
+  firstTeam  Team  @relation("GR_first", fields: [firstTeamId], references: [id])
+  secondTeam Team  @relation("GR_second", fields: [secondTeamId], references: [id])
+}
+
+enum KnockoutRound {
+  R32
+  R16
+  QF
+  SF
+  F
+}
+
+model KnockoutMatch {
+  id       String        @id @default(cuid())
+  round    KnockoutRound
+  label    String // "Match 1"
+  ordering Int // bracket position for stable sorting
+
+  // Generic slot labels shown before real teams are known: "1E", "3ABCDF"
+  slotHome String
+  slotAway String
+
+  // Admin fills these once the matchup is known (option A — real-team picks)
+  homeTeamId String?
+  awayTeamId String?
+  homeTeam   Team?   @relation("KO_home", fields: [homeTeamId], references: [id])
+  awayTeam   Team?   @relation("KO_away", fields: [awayTeamId], references: [id])
+
+  opensAt  DateTime? // when predictions unlock (after teams assigned)
+  lockedAt DateTime? // prediction deadline
+
+  predictions KnockoutPrediction[]
+  result      KnockoutResult?
+}
+
+model KnockoutPrediction {
+  id              String @id @default(cuid())
+  userId          String
+  knockoutMatchId String
+  winnerTeamId    String
+
+  user          User          @relation(fields: [userId], references: [id])
+  knockoutMatch KnockoutMatch @relation(fields: [knockoutMatchId], references: [id])
+  winnerTeam    Team          @relation(fields: [winnerTeamId], references: [id])
+
+  @@unique([userId, knockoutMatchId])
+}
+
+model KnockoutResult {
+  id              String @id @default(cuid())
+  knockoutMatchId String @unique
+  winnerTeamId    String
+
+  knockoutMatch KnockoutMatch @relation(fields: [knockoutMatchId], references: [id])
+  winnerTeam    Team          @relation(fields: [winnerTeamId], references: [id])
+}
+
+enum AnswerType {
+  player
+  number
+}
+
+model GlobalQuestion {
+  id         String     @id @default(cuid())
+  slug       String     @unique
+  label      String
+  answerType AnswerType
+  lockedAt   DateTime?
+
+  predictions GlobalPrediction[]
+  result      GlobalResult?
+}
+
+model GlobalPrediction {
+  id               String @id @default(cuid())
+  userId           String
+  globalQuestionId String
+  answerText       String
+
+  user           User           @relation(fields: [userId], references: [id])
+  globalQuestion GlobalQuestion @relation(fields: [globalQuestionId], references: [id])
+
+  @@unique([userId, globalQuestionId])
+}
+
+model GlobalResult {
+  id               String @id @default(cuid())
+  globalQuestionId String @unique
+  answerText       String
+
+  globalQuestion GlobalQuestion @relation(fields: [globalQuestionId], references: [id])
+}
