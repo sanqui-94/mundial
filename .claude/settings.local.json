@@ -38,7 +38,11 @@
       "Bash(ls .tmp-lock-e2e.ts)",
       "Bash(ls \"src/app/\\(app\\)/.tmp-lock-e2e.ts\")",
       "Bash(node --env-file=.env --experimental-strip-types .tmp-lock-e2e.ts)",
-      "Bash(curl -s -b /tmp/mundial-jar.txt http://localhost:3456/predict/groups)"
+      "Bash(curl -s -b /tmp/mundial-jar.txt http://localhost:3456/predict/groups)",
+      "WebSearch",
+      "Bash(pnpm *)",
+      "Bash(patch /Users/santiagoquirogaturdera/Work/Sanqui/2026/mundial/.gitignore -)",
+      "Bash(echo \"check-ignore exit: $?\")"
     ]
   }
 }

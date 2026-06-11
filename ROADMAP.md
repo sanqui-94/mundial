@@ -100,10 +100,20 @@ Stack: **Next.js 16 (App Router) · React 19 · Tailwind 4 · Prisma 6 · Neon P
       (URLs unchanged), `(app)/layout.tsx` + `AppNav` (active link, admin link,
       sign-out). Per-page "← Dashboard" links removed.
 
-### 8. Deploy
-- [ ] Deploy to Hostinger Node.js (persistent `next start` process).
-- [ ] Set prod env: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`.
-- [ ] Smoke test register/login/predict in prod.
+### 8. Deploy — prep done, panel steps pending
+Target: **hPanel Node.js Web App** (GitHub-import deploy), reusing the existing
+seeded Neon DB. Full instructions in `DEPLOY.md`.
+- [x] Prod build verified locally (`pnpm build` + `pnpm start -p 3100`, all routes OK).
+- [x] pnpm-on-Hostinger: `packageManager` pinned in package.json (corepack);
+      install/build/start commands documented. **Gotcha:** start command is
+      `pnpm start -p $PORT` — with pnpm the npm-style `--` breaks `next start`.
+- [x] `trustHost: true` already set in `src/auth.ts` (works behind Hostinger proxy).
+- [x] `.env.example` committed (un-gitignored); `.env` stays ignored.
+- [ ] Push repo to private GitHub repo.
+- [ ] Create Node.js app in hPanel, set commands + env vars
+      (`DATABASE_URL`, fresh `AUTH_SECRET`, `AUTH_URL`), deploy.
+- [ ] Smoke test in prod per DEPLOY.md checklist; change admin password;
+      clean dev test users from Neon before inviting friends.
 
 ---
 
