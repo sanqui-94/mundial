@@ -14,22 +14,28 @@ and push to a private repo. `.env` is gitignored — secrets never go to GitHub.
 
 1. hPanel → **Websites → Add Website → Node.js Apps**.
 2. Choose **Import Git Repository**, authorize GitHub, pick the `mundial` repo.
-3. Hostinger auto-detects Next.js but defaults to npm. **Override the commands**
-   (this repo is pnpm-only; `package.json#packageManager` pins pnpm for corepack):
+3. Build settings ("Configuración de compilación"):
 
    | Setting | Value |
    |---|---|
-   | Node.js version | 22.x (any LTS ≥ 20 with corepack works) |
-   | Install command | `corepack enable pnpm && pnpm install --frozen-lockfile` |
-   | Build command | `pnpm build` |
-   | Start command | `pnpm start -p $PORT` |
+   | Framework preset | Next.js |
+   | Branch | `main` |
+   | Node.js version | 22.x |
+   | Package manager | **pnpm** |
+   | Build command | `pnpm run build` |
+   | Output directory | `.next` |
 
-   - `pnpm build` runs `prisma generate && next build`; the Prisma Linux engine is
-     fetched during install on Hostinger, so building locally on macOS is irrelevant.
-   - Note the start command is `pnpm start -p $PORT` — **no `--`**. pnpm passes the
-     `--` through literally and `next start` then misreads the args (verified locally).
-   - If corepack is unavailable on the image, use
-     `npm i -g pnpm@10 && pnpm install --frozen-lockfile` as the install command.
+   - Hostinger invokes pnpm **through corepack**, where pnpm refuses to self-switch
+     versions. `package.json#packageManager` must therefore match Hostinger's pnpm
+     (currently **11.5.3**) or the install fails with a version-pin error. Locally
+     any pnpm ≥ 10 invoked directly self-switches to the pin automatically.
+   - `pnpm run build` runs `prisma generate && next build`; the Prisma Linux engine
+     is fetched during install on Hostinger, so local macOS builds are irrelevant.
+   - pnpm 11 config lives in `pnpm-workspace.yaml`: `allowBuilds` approves the
+     Prisma postinstall scripts (the old `package.json#pnpm.onlyBuiltDependencies`
+     is ignored), and `minimumReleaseAgeExclude` whitelists two transitive deps
+     published <24h before first deploy (pnpm 11's supply-chain age policy rejects
+     them otherwise; the exclusions can be dropped after a future lockfile refresh).
 
 ### 3. Environment variables (in the panel, before first deploy)
 
@@ -37,7 +43,7 @@ and push to a private repo. `.env` is gitignored — secrets never go to GitHub.
 |---|---|
 | `DATABASE_URL` | Neon **pooled** connection string (same DB as dev — already seeded) |
 | `AUTH_SECRET` | Fresh secret for prod: `openssl rand -base64 32` (do not reuse the dev one) |
-| `AUTH_URL` | `https://<your-domain>` |
+| `AUTH_URL` | `https://<your-domain>` — must include the `https://` scheme |
 
 No seed vars needed in prod — the Neon DB is already pushed + seeded.
 `trustHost: true` is set in `src/auth.ts`, so Auth.js works behind Hostinger's proxy.

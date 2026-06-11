@@ -104,9 +104,12 @@ Stack: **Next.js 16 (App Router) · React 19 · Tailwind 4 · Prisma 6 · Neon P
 Target: **hPanel Node.js Web App** (GitHub-import deploy), reusing the existing
 seeded Neon DB. Full instructions in `DEPLOY.md`.
 - [x] Prod build verified locally (`pnpm build` + `pnpm start -p 3100`, all routes OK).
-- [x] pnpm-on-Hostinger: `packageManager` pinned in package.json (corepack);
-      install/build/start commands documented. **Gotcha:** start command is
-      `pnpm start -p $PORT` — with pnpm the npm-style `--` breaks `next start`.
+- [x] pnpm-on-Hostinger: panel has a pnpm package-manager option but runs it via
+      corepack, so `packageManager` is pinned to Hostinger's version (**11.5.3**);
+      local pnpm self-switches to the pin. pnpm 11 migrations: build approvals →
+      `allowBuilds` in pnpm-workspace.yaml; two fresh transitive deps excluded from
+      the new `minimumReleaseAge` policy (removable after a lockfile refresh).
+      Install + full build verified locally under 11.5.3, lockfile unchanged.
 - [x] `trustHost: true` already set in `src/auth.ts` (works behind Hostinger proxy).
 - [x] `.env.example` committed (un-gitignored); `.env` stays ignored.
 - [ ] Push repo to private GitHub repo.

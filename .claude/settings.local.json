@@ -42,7 +42,8 @@
       "WebSearch",
       "Bash(pnpm *)",
       "Bash(patch /Users/santiagoquirogaturdera/Work/Sanqui/2026/mundial/.gitignore -)",
-      "Bash(echo \"check-ignore exit: $?\")"
+      "Bash(echo \"check-ignore exit: $?\")",
+      "WebFetch(domain:pnpm.io)"
     ]
   }
 }
